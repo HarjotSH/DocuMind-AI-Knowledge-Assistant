@@ -1,5 +1,10 @@
-node_modules
+node_modules/
 .env
-package-lock.json
-uploads
-faissdb
+.env.*
+!.env.example
+uploads/
+faissdb/
+dist/
+coverage/
+*.log
+.DS_Store
