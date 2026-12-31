@@ -1,28 +1,33 @@
 {
   "name": "backend",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "private": true,
   "main": "index.js",
-  "scripts": {
-    "dev": "nodemon index.js"
+  "engines": {
+    "node": ">=20"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js",
+    "check": "node --check index.js"
+  },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
     "@langchain/community": "^0.3.50",
     "@langchain/core": "^0.3.68",
     "@langchain/google-genai": "^0.2.16",
-    "bcrypt": "^6.0.0",
+    "@langchain/textsplitters": "^0.1.0",
     "bcryptjs": "^3.0.2",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^5.1.0",
+    "express-rate-limit": "^7.5.1",
     "faiss-node": "^0.5.1",
+    "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
     "mammoth": "^1.10.0",
     "mongoose": "^8.17.1",
+    "morgan": "^1.10.0",
     "multer": "^2.0.2",
     "nodemon": "^3.1.10",
     "pdf-parse": "^1.1.1",
