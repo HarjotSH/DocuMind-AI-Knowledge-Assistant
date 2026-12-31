@@ -2,71 +2,62 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 
-// Configure storage
+const uploadDir = path.join(__dirname, '..', 'uploads');
+fs.mkdirSync(uploadDir, { recursive: true });
+
+const allowedExtensions = new Set(['.pdf', '.docx', '.txt', '.md']);
+const allowedMimeTypes = new Set([
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'text/plain',
+  'text/markdown',
+  'application/octet-stream',
+]);
+
 const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    const uploadDir = 'uploads/';
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
-    }
-    cb(null, uploadDir);
+  destination: (req, file, cb) => cb(null, uploadDir),
+  filename: (req, file, cb) => {
+    const extension = path.extname(file.originalname).toLowerCase();
+    const safeBase = path.basename(file.originalname, extension)
+      .replace(/[^a-zA-Z0-9_-]/g, '-')
+      .slice(0, 60) || 'document';
+    cb(null, `${Date.now()}-${require('crypto').randomUUID()}-${safeBase}${extension}`);
   },
-  // unique file name
-  filename: function (req, file, cb) {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
-  }
 });
 
-// File filter
 const fileFilter = (req, file, cb) => {
-  // Allowed file types
-  const allowedTypes = ['application/pdf', 
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    'text/plain', 'text/markdown'];
-
-  if (allowedTypes.includes(file.mimetype)) {
-    cb(null, true);
-  } else {
-    cb(new Error('Invalid file type. Only PDF, DOCX, TXT files are allowed.'), false);
+  const extension = path.extname(file.originalname).toLowerCase();
+  if (!allowedExtensions.has(extension) || !allowedMimeTypes.has(file.mimetype)) {
+    return cb(new Error('Invalid file type. Allowed formats: PDF, DOCX, TXT and Markdown.'));
   }
+  return cb(null, true);
 };
 
-// Configure upload
 const upload = multer({
-  storage: storage,
-  fileFilter: fileFilter,
+  storage,
+  fileFilter,
   limits: {
-    fileSize: 100 * 1024 * 1024, // 100MB limit
-    files: 10 // Maximum 10 files at once
-  }
+    fileSize: 25 * 1024 * 1024,
+    files: 1,
+  },
 });
 
-// Error handler middleware
 const handleUploadError = (error, req, res, next) => {
+  if (!error) return next();
   if (error instanceof multer.MulterError) {
-    if (error.code === 'LIMIT_FILE_SIZE') {
-      return res.status(400).json({
-        error: 'File size too large. Maximum size is 100MB.'
-      });
-    }
-    if (error.code === 'LIMIT_FILE_COUNT') {
-      return res.status(400).json({
-        error: 'Too many files. Maximum is 10 files per upload.'
-      });
-    }
-  }
-  
-  if (error.message.includes('Invalid file type')) {
+    const messages = {
+      LIMIT_FILE_SIZE: 'File size exceeds the 25MB upload limit.',
+      LIMIT_FILE_COUNT: 'Only one file can be uploaded per request.',
+      LIMIT_UNEXPECTED_FILE: 'Unexpected upload field. Use the "file" field.',
+    };
     return res.status(400).json({
-      error: error.message
+      error: messages[error.code] || 'The uploaded file could not be processed.',
     });
   }
-
-  next(error);
+  if (error.message.startsWith('Invalid file type')) {
+    return res.status(400).json({ error: error.message });
+  }
+  return next(error);
 };
 
-module.exports = {
-  upload,
-  handleUploadError
-};
+module.exports = { upload, handleUploadError };
