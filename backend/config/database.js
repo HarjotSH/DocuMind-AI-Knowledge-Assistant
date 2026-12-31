@@ -1,19 +1,21 @@
 const mongoose = require('mongoose');
-require('dotenv').config();
 
 const connectDB = async () => {
+  const mongoURL = process.env.MONGODB_URL || process.env.MONGO_URI;
+
+  if (!mongoURL) {
+    throw new Error('MONGODB_URL is required. Add it to backend/.env.');
+  }
+
   try {
-    const mongoURL = process.env.MONGODB_URL;
-    console.log('Attempting to connect to:', mongoURL);
-
-    await mongoose.connect(mongoURL); // No options needed for Mongoose 6+
-
-    console.log(`MongoDB Connected`);
-
-
+    await mongoose.connect(mongoURL, {
+      serverSelectionTimeoutMS: 10000,
+    });
+    console.log('MongoDB connected successfully.');
+    return mongoose.connection;
   } catch (error) {
-    console.error(`Error connecting to MongoDB: ${error.message}`);
-    process.exit(1);
+    console.error('MongoDB connection failed:', error.message);
+    throw error;
   }
 };
 
